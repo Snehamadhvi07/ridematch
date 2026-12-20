@@ -81,7 +81,7 @@ Every status change is also written to `trip_events`:
  080d3225 | in_progress | completed
 ```
 
-## Design decisions (interview notes)
+## Design decisions 
 
 **Finding nearby drivers — Redis geospatial index.** Driver positions live in a Redis geo set
 (`GEOADD`); `GEOSEARCH ... BYRADIUS 5 km ASC` returns the closest available drivers in sub-millisecond
