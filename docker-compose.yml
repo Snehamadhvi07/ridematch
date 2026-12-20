@@ -1,0 +1,31 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ridematch
+      POSTGRES_DB: ridematch
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ridematch"]
+      interval: 2s
+      retries: 15
+
+  redis:
+    image: redis:8
+    ports:
+      - "6379:6379"
+
+  server:
+    build: .
+    environment:
+      DATABASE_URL: postgres://ridematch@postgres:5432/ridematch?sslmode=disable
+      REDIS_ADDR: redis:6379
+    ports:
+      - "50051:50051"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
