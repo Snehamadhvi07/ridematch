@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package ridematch.v1;
+
+option go_package = "github.com/Snehamadhvi07/ridematch/gen/ridematch/v1;ridematchv1";
+
+// RideMatch matches riders to nearby drivers and moves trips through their lifecycle.
+service RideMatch {
+  // Drivers report their position every few seconds while online.
+  rpc UpdateDriverLocation(UpdateDriverLocationRequest) returns (UpdateDriverLocationResponse);
+  // Drivers go online (available for trips) or offline.
+  rpc SetDriverAvailability(SetDriverAvailabilityRequest) returns (SetDriverAvailabilityResponse);
+
+  // A rider asks for a trip. Retrying with the same idempotency_key returns the same trip.
+  rpc RequestTrip(RequestTripRequest) returns (Trip);
+  // The offered driver accepts. Any other driver is rejected.
+  rpc AcceptTrip(DriverTripRequest) returns (Trip);
+  rpc StartTrip(DriverTripRequest) returns (Trip);
+  rpc CompleteTrip(DriverTripRequest) returns (Trip);
+  rpc CancelTrip(CancelTripRequest) returns (Trip);
+  rpc GetTrip(GetTripRequest) returns (Trip);
+}
+
+message Location {
+  double lat = 1;
+  double lng = 2;
+}
+
+enum TripStatus {
+  TRIP_STATUS_UNSPECIFIED = 0;
+  // Created and offered to one driver, waiting for them to accept.
+  TRIP_STATUS_REQUESTED = 1;
+  TRIP_STATUS_ACCEPTED = 2;
+  TRIP_STATUS_IN_PROGRESS = 3;
+  TRIP_STATUS_COMPLETED = 4;
+  TRIP_STATUS_CANCELLED = 5;
+}
+
+message Trip {
+  string id = 1;
+  string rider_id = 2;
+  string driver_id = 3;
+  TripStatus status = 4;
+  Location pickup = 5;
+  // Straight-line distance from the driver to the pickup when matched.
+  double driver_distance_km = 6;
+}
+
+message UpdateDriverLocationRequest {
+  string driver_id = 1;
+  Location location = 2;
+}
+message UpdateDriverLocationResponse {}
+
+message SetDriverAvailabilityRequest {
+  string driver_id = 1;
+  bool online = 2;
+}
+message SetDriverAvailabilityResponse {}
+
+message RequestTripRequest {
+  string rider_id = 1;
+  Location pickup = 2;
+  // Client-generated (e.g. a UUID per "Request ride" tap). Same key = same trip.
+  string idempotency_key = 3;
+}
+
+message DriverTripRequest {
+  string trip_id = 1;
+  string driver_id = 2;
+}
+
+message CancelTripRequest {
+  string trip_id = 1;
+  // Who is cancelling: the rider or the assigned driver.
+  string actor_id = 2;
+}
+
+message GetTripRequest {
+  string trip_id = 1;
+}
